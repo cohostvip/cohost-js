@@ -18,6 +18,8 @@ export {
   type PaymentDownMessage,
 } from './payment/protocol';
 export { CohostStartCheckoutProvider } from './provider/CohostStartCheckoutProvider';
+export { CohostStartCheckoutContext } from './context/CohostStartCheckoutContext';
+export { useCohostStartCheckout } from './hooks/useCohostStartCheckout';
 export { CreditCardInformation } from './lib/tokenizers/types';
 export { useCohost } from './hooks/useCohost';
 export { formatCurrency } from './lib/utils';
