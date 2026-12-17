@@ -17,10 +17,13 @@ if you're in React.
 
 Two entry points:
 
-- **`mountPaymentElement`** — just the **card field**, to embed inside your *own* cart UI.
-- **`mountCheckout`** — the **whole hosted cart** (tickets + coupon + customer + payment) in one
-  iframe. Simplest possible integration: nothing but the iframe touches your page — no API token,
-  no cart API. Ideal for WordPress / Webflow.
+- **`mountPaymentElement`** — just the **card field**, to embed inside your *own* cart UI. This is
+  the supported path.
+- **`mountCheckout`** — the **whole hosted cart** in one iframe. **Not usable yet as of 1.0.12**; see
+  [below](#embed-the-whole-cart--mountcheckout-not-usable-yet).
+
+Version **1.0.12** (same version as every `@cohostvip/*` package). Since 0.3.26 the package also
+builds without `@types/node` installed. See the [changelog](../../CHANGELOG.md).
 
 ## Install
 
@@ -42,26 +45,52 @@ payBtn.addEventListener('click', () => pay.submit());
 // later: pay.destroy();
 ```
 
-## Embed the whole cart — `mountCheckout`
+## Embed the whole cart — `mountCheckout` (not usable yet)
 
-Drop the entire cohost-hosted checkout (tickets → coupon → customer → payment → confirmation) into
-your page. Pass an event's `checkoutUrl` directly, or build it from a `cartId`. The frame
-auto-resizes and reports `order-complete` so you can confirm or redirect.
+**As of 1.0.12, `mountCheckout` does not work against Cohost.** The host side ships, but the hosted
+page it embeds is not ready for it:
+
+- `https://cohost.vip/checkout/...` is served with `X-Frame-Options: DENY`, so browsers refuse to
+  render it inside an iframe.
+- The hosted checkout page does not emit the `cohost-checkout` messages (`ready` / `resize` /
+  `order-complete` / `error` / `close`) that `mountCheckout` listens for, so `onComplete` would
+  never fire even if framing were allowed.
+
+Use **`mountPaymentElement`** (or the React [`<CohostPaymentFrame>`](../react)) with your own cart
+UI instead. The API is kept so integrations can switch over once the hosted page supports it:
 
 ```ts
 import { mountCheckout } from '@cohostvip/payment-element';
 
+// Not functional yet (see above).
 const checkout = mountCheckout('#checkout', {
-  url: event.checkoutUrl,                      // e.g. https://cohost.vip/checkout/cart_123
-  // or: cartId: 'cart_123'  (→ https://cohost.vip/checkout/cart_123)
-  onComplete: ({ reference }) => { location.href = `/thanks?ref=${reference}`; },
+  url: event.checkoutUrl,        // or cartId: 'cart_123' → https://cohost.vip/checkout/cart_123
+  onComplete: ({ orderId, reference }) => { /* ... */ },
 });
-// later: checkout.destroy();
+checkout.destroy();
 ```
 
-> Requires the cohost-hosted checkout page to be frame-allowed for your domain and to emit the
-> `cohost-checkout` messages (`ready` / `resize` / `order-complete` / `error` / `close`). The host
-> side here is ready; the hosted page emitting them is a cohost-side requirement.
+## The `cohost-pay` protocol
+
+`mountPaymentElement` and `<CohostPaymentFrame>` speak the `cohost-pay` postMessage protocol with
+the hosted element at `${origin}/pay/elements?cart=<cartId>`. It was checked against the hosted
+page and matches it.
+
+| Direction | Message | Payload |
+|---|---|---|
+| element → host | `ready` | `provider` |
+| element → host | `change` | `provider`, `complete`, `valid`, `empty`, `brand` |
+| element → host | `resize` | `height` (px) |
+| element → host | `processing` | `provider` |
+| element → host | `success` | `provider`, `reference`, `raw` (the order result) |
+| element → host | `error` | `message`, `code?`, `provider?`, `raw?` |
+| element → host | `unavailable` | `code`, `message` (cart missing or invalid) |
+| host → element | `submit` (command) | — |
+
+Messages are `{ type: 'cohost-pay', event }` up and `{ type: 'cohost-pay', command: 'submit' }` down;
+only messages from the payment origin are handled. `onSuccess` receives
+`{ provider, reference, result?, order?, raw }` (the order result fields are flattened up from `raw`;
+`order.redirUri` is the confirmation path).
 
 ## Plain HTML / Webflow (no bundler)
 
@@ -110,6 +139,11 @@ interface PaymentElementHandle {
   readonly iframe: HTMLIFrameElement | null;
 }
 ```
+
+`submit()` here posts the command every time it is called. Disable your Pay button from
+`onProcessing` until `onSuccess` / `onError`, or a double click sends two charge attempts. (The
+React `<CohostPaymentFrame>` ignores a re-entrant `submit()` since 1.0.12; the vanilla handle does
+not.)
 
 ## License
 

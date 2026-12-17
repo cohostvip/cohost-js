@@ -4,7 +4,7 @@ How to fetch the enriched `paymentRequest` payload and use it to build your
 Authorize.Net Accept Hosted iframe request, so the resulting transaction lands
 fully populated (billing, tax, order, items) instead of barren.
 
-Requires `@cohostvip/cohost-node@^0.3.20` / `@cohostvip/cohost-react@^0.3.20`.
+Requires `@cohostvip/cohost-node@^1.0.12` / `@cohostvip/cohost-react@^1.0.12` (available since 0.3.20).
 
 For the *other* side — placing the Cohost order after the iframe succeeds — see
 [authnet-iframe-checkout.md](./authnet-iframe-checkout.md).
