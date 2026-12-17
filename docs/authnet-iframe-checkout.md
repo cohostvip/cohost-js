@@ -3,7 +3,7 @@
 How to place a Cohost order from React after the Authorize.Net Accept
 Hosted iframe returns a successful transaction.
 
-Requires `@cohostvip/cohost-react@^0.3.19`, inside a
+Requires `@cohostvip/cohost-react@^1.0.12` (available since 0.3.19), inside a
 `<CohostCheckoutProvider>`.
 
 ---

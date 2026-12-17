@@ -1,4 +1,4 @@
-import { CartSession, StartCartSessionInput, UpdatableCartSession } from '@cohostvip/cohost-types';
+import { CartSession, CartSessionItem, ResolvedCartContext, StartCartSessionInput, UpdatableCartSession } from '@cohostvip/cohost-types';
 import { CohostEndpoint } from '../endpoint';
 
 /**
@@ -40,6 +40,7 @@ export type InlineTransactionInput = {
 
 /** Body accepted by `POST /cart/sessions/:id/place-order`. */
 export type PlaceOrderInput = {
+    /** @deprecated The server no longer reads this field on `place-order`; it is ignored. */
     skipPaymentValidationToken?: string;
     transaction?: InlineTransactionInput;
 };
@@ -109,12 +110,39 @@ export type PaymentIntentResponse = {
 };
 
 /**
+ * Body accepted by `POST /cart/sessions`. Extends the shared `StartCartSessionInput`
+ * with the channel fields the server reads from `sessionContext`.
+ */
+export type StartSessionInput = Omit<StartCartSessionInput, 'sessionContext'> & {
+    sessionContext?: NonNullable<StartCartSessionInput['sessionContext']> & {
+        /** Sales channel the cart is started for. */
+        channelId?: string;
+        /** Which of the channel's listings of the event. */
+        channelListingId?: string;
+        ipAddresses?: string[];
+    };
+};
+
+/** Response of `GET /cart/order-context/:contextId`. */
+export type OrderContext = {
+    contextId: string;
+    resolvedContext: ResolvedCartContext;
+    /** Cost components (fees, taxes, delivery) that apply to the context. */
+    costComponents: Array<Record<string, unknown>>;
+    /** Component lists of offerings with their own targeted adjustments, keyed by offering id. */
+    offeringCostComponents?: Record<string, Array<Record<string, unknown>>>;
+    companyId: string;
+    organizerId: string;
+    items: CartSessionItem[];
+};
+
+/**
  * Provides methods to interact with cart sessions in the Cohost API.
  *
  * Usage:
  * ```ts
  * const client = new CohostClient({ token: 'your-token' });
- * const session = await client.sessions.start({ contextId: 'evt_abc123' });
+ * const session = await client.cart.start({ contextId: 'evt_abc123' });
  * ```
  */
 export class SessionsAPI extends CohostEndpoint {
@@ -127,7 +155,7 @@ export class SessionsAPI extends CohostEndpoint {
      * 
      * @throws Will throw an error if the request fails
      */
-    async start(input: StartCartSessionInput) {
+    async start(input: StartSessionInput) {
         return this.request<CartSession>('/cart/sessions', {
             method: 'POST',
             data: input,
@@ -324,17 +352,28 @@ export class SessionsAPI extends CohostEndpoint {
     }
 
     /**
-     * Find viable table options for a cart session.
+     * Remove an applied coupon from the cart session.
      *
      * @param id - The ID of the cart session
-     * @param props - Properties to find viable tables
-     * @returns {ViableTableOption[]} List of viable table options
-     * 
-     * @throws Will throw an error if the request fails
+     * @param couponId - The ID of the applied coupon to remove
+     * @returns {CartSession} Updated cart session
+     *
+     * @throws Will throw an error if the coupon id is invalid or the request fails
      */
     async deleteCoupon(id: string, couponId: string): Promise<CartSession> {
         return this.request<CartSession>(`/cart/sessions/${id}/coupons/${couponId}`, {
             method: 'DELETE'
         });
+    }
+
+    /**
+     * Resolve the buying context (event, offerings and cost components) for an event.
+     * Requires an authenticated company token.
+     *
+     * @param contextId - The context id, e.g. `evt_abc123`
+     * @param mode - `slim` (default) or `full` level of detail
+     */
+    async getOrderContext(contextId: string, mode?: 'slim' | 'full'): Promise<OrderContext> {
+        return this.request<OrderContext>(`/cart/order-context/${contextId}`, mode ? { query: { mode } } : undefined);
     }
 }

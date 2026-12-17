@@ -1,3 +1,4 @@
+'use client';
 import { FC } from "react";
 import { CohostStartCheckoutContext } from "../context/CohostStartCheckoutContext";
 import { useCohostClient } from "../context/CohostContext";

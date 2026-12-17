@@ -21,6 +21,9 @@ export interface CohostPaymentFrameTheme {
 /** Prod default origin for the cohost element page when neither option nor env is set. */
 export const DEFAULT_PAYMENT_ORIGIN = 'https://cohost.vip';
 
+// Module-scoped so this zero-dep browser package builds without @types/node; bundlers still inline it.
+declare const process: { env?: Record<string, string | undefined> } | undefined;
+
 /** Read the payment origin from env. Next inlines NEXT_PUBLIC_*; guarded for non-bundler envs. */
 function envPaymentOrigin(): string | undefined {
   try {

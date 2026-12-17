@@ -1,3 +1,4 @@
+'use client';
 import React, { createContext, useContext, useEffect, useState, useRef } from 'react';
 import { useCohostCheckout } from './CohostCheckoutContext';
 import { useCohostClient } from './CohostContext';

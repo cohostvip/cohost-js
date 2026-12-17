@@ -4,6 +4,13 @@ import { SessionsAPI } from './api/sessions';
 import { CouponsAPI } from './api/coupons';
 import { OrganizersAPI } from './api/organizers';
 import { UsersAPI } from './api/users';
+import { TransactionsAPI } from './api/transactions';
+import { WebhooksAPI } from './api/webhooks';
+import { SearchAPI } from './api/search';
+import { MediaAPI } from './api/media';
+import { PricingAPI } from './api/pricing';
+import { CostComponentsAPI } from './api/costComponents';
+import { ReportsAPI } from './api/reports';
 import { apiBaseUrl } from './apiVersion';
 import { request, RequestFn } from './http/request';
 import { CohostClientSettings } from './settings';
@@ -30,6 +37,13 @@ export class CohostClient {
   public readonly coupons: CouponsAPI;
   public readonly organizers: OrganizersAPI;
   public readonly users: UsersAPI;
+  public readonly transactions: TransactionsAPI;
+  public readonly webhooks: WebhooksAPI;
+  public readonly search: SearchAPI;
+  public readonly media: MediaAPI;
+  public readonly pricing: PricingAPI;
+  public readonly costComponents: CostComponentsAPI;
+  public readonly reports: ReportsAPI;
   public readonly apiUrl: string;
 
   private readonly baseOptions: CohostClientOptions;
@@ -56,6 +70,13 @@ export class CohostClient {
     this.coupons = new CouponsAPI(sharedRequest, settings);
     this.organizers = new OrganizersAPI(sharedRequest, settings);
     this.users = new UsersAPI(sharedRequest, settings);
+    this.transactions = new TransactionsAPI(sharedRequest, settings);
+    this.webhooks = new WebhooksAPI(sharedRequest, settings);
+    this.search = new SearchAPI(sharedRequest, settings);
+    this.media = new MediaAPI(sharedRequest, settings);
+    this.pricing = new PricingAPI(sharedRequest, settings);
+    this.costComponents = new CostComponentsAPI(sharedRequest, settings);
+    this.reports = new ReportsAPI(sharedRequest, settings);
   }
 
   /**

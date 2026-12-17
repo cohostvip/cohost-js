@@ -4,6 +4,12 @@ import { CohostEndpoint } from '../endpoint';
 import { ChannelProfile, Profile } from '@cohostvip/cohost-types';
 
 /**
+ * The authenticated user's profile plus the roles they hold in their ACTIVE company
+ * (owner/admin included when applicable; empty when there is no active company).
+ */
+export type MeProfile = Profile & { roles: string[] };
+
+/**
  * Provides methods to interact with the Cohost Users API.
  *
  * Usage:
@@ -21,6 +27,12 @@ export class UsersAPI extends CohostEndpoint {
   /**
    * Get the authenticated user's profile.
    *
+   * `GET /me`
+   *
+   * With a channel-scoped token (`channelId` in the token) the server returns that
+   * channel's profile instead of the platform profile, and `roles` is absent.
+   * Resolves to `null` when the user has no profile document.
+   *
    * Requires: Valid authentication token.
    *
    * @returns A Promise resolving to the current user's profile
@@ -33,12 +45,15 @@ export class UsersAPI extends CohostEndpoint {
    * console.log(profile.email); // user@example.com
    * ```
    */
-  async me(): Promise<Profile> {
-    return this.request<Profile>('/me');
+  async me(): Promise<MeProfile | null> {
+    // A company API token with no user profile behind it gets `null`.
+    return this.request<MeProfile | null>('/me');
   }
 
   /**
    * Get a user's channel profile by ID.
+   *
+   * `GET /users/:id` with header `x-cohost-channel-id`
    *
    * Requires: `channelId` in options to specify which channel profile to fetch.
    *
@@ -84,6 +99,12 @@ export class UsersAPI extends CohostEndpoint {
 
   /**
    * List public channel profiles for a specific channel.
+   *
+   * `GET /users` with header `x-cohost-channel-id`
+   *
+   * @deprecated The API does not register `GET /v1/users` (only `GET /v1/users/:id`
+   * and `/v1/me`), so this call is answered with a 404. It will be removed in a
+   * future release; use {@link UsersAPI.fetch} for a known user ID.
    *
    * Returns only public profiles. Private and unlisted profiles are excluded.
    *

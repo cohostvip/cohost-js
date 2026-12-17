@@ -1,3 +1,4 @@
+'use client';
 import * as React from 'react';
 import { createContext, useContext, useEffect } from 'react';
 import { useCohostClient } from './CohostContext';
@@ -30,10 +31,13 @@ export type CohostCheckoutContextType = {
     /** The load error when `status === 'error'` (e.g. 404 session not found). */
     error: Error | null;
     joinGroup: (groupId: string) => Promise<{ itemId: string | null; error?: { message: string; status?: number } }>;
-    updateItem: (offeringId: string, quantity: number, options?: any) => Promise<void>;
+    /** Set a cart item's quantity. `itemId` is the cart item's `id` (not its `offeringId`). */
+    updateItem: (itemId: string, quantity: number, options?: any) => Promise<void>;
 
-    incrementItem: (offeringId: string, options?: any) => Promise<void>;
-    decrementItem: (offeringId: string) => Promise<void>;
+    /** Add one to a cart item (respects the offering's min/max quantity). `itemId` is the cart item's `id`. */
+    incrementItem: (itemId: string, options?: any) => Promise<void>;
+    /** Remove one from a cart item (drops to 0 at the offering's minimum). `itemId` is the cart item's `id`. */
+    decrementItem: (itemId: string) => Promise<void>;
 
     updateCartSession: (data: Partial<UpdatableCartSession>) => Promise<void>;
     placeOrder: (input?: PlaceOrderInput) => Promise<PlaceOrderResult | undefined>;

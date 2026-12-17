@@ -102,7 +102,16 @@ const request = ({ token, baseUrl = apiBaseUrl, debug = false }: RequestProps): 
       reqHeaders["Authorization"] = `Bearer ${token}`;
     }
 
-    const body = data && method !== "GET" ? JSON.stringify(data) : undefined;
+    // Multipart uploads: pass FormData through untouched and let fetch set the
+    // Content-Type header (with the multipart boundary).
+    const isFormData = typeof FormData !== "undefined" && data instanceof FormData;
+    if (isFormData) {
+      for (const key of Object.keys(reqHeaders)) {
+        if (key.toLowerCase() === "content-type") delete reqHeaders[key];
+      }
+    }
+
+    const body = data && method !== "GET" ? (isFormData ? data : JSON.stringify(data)) : undefined;
 
     if (debug) {
       console.log(`[Cohost SDK] Request: ${method} ${url}`);
@@ -135,9 +144,14 @@ const request = ({ token, baseUrl = apiBaseUrl, debug = false }: RequestProps): 
       if (debug) {
         console.error(`[Cohost SDK] Error(${res.status}): ${message}`, { url });
       }
+      // API errors look like { status: 'error', code: 'NOT_A_SERIES', error: { message, details } }.
+      const errorBody = typeof responseBody === "object" && responseBody !== null ? (responseBody as any) : undefined;
+      const apiCode = typeof errorBody?.code === "string" ? errorBody.code : undefined;
       throw new CohostError(message || res.statusText, {
-        errorCode: res.statusText || "API_ERROR",
+        errorCode: apiCode || res.statusText || "API_ERROR",
         statusCode: res.status,
+        details: errorBody?.error?.details,
+        body: responseBody,
       });
     }
 

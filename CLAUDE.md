@@ -5,7 +5,7 @@
 **CRITICAL: All packages must have the same version number.**
 
 The packages in this monorepo have dependencies on each other:
-- `@cohostvip/cohost-react` depends on `@cohostvip/cohost-node` and `@cohostvip/payment-element`
+- `@cohostvip/cohost-react` depends on `@cohostvip/cohost-node`, `@cohostvip/cohost-auth` and `@cohostvip/payment-element`
 - `@cohostvip/cohost-node` depends on `@cohostvip/cohost-types`
 - `@cohostvip/payment-element` has no internal dependencies (framework-agnostic, zero-dep)
 
@@ -32,9 +32,8 @@ To prevent version drift and simplify debugging, **all packages are published to
    done
    ```
 
-3. **Update inter-package dependencies:**
-   - `packages/node/package.json`: Update `@cohostvip/cohost-types` to `^X.Y.Z`
-   - `packages/react/package.json`: Update `@cohostvip/cohost-node` and `@cohostvip/payment-element` to `^X.Y.Z`
+3. **Inter-package dependencies** use `workspace:^`; `pnpm publish` rewrites them to `^X.Y.Z`
+   automatically. Don't hand-edit them.
 
 4. **Build and publish (in order — `payment-element` before `react`, which depends on it):**
    ```bash
@@ -45,6 +44,22 @@ To prevent version drift and simplify debugging, **all packages are published to
    cd packages/payment-element && pnpm publish --access public --no-git-checks && cd ../..
    cd packages/react && pnpm publish --access public --no-git-checks && cd ../..
    ```
+
+### Testing
+
+- Unit tests: `pnpm -r test`, or one package with `pnpm --filter <pkg> exec vitest run`
+  (node, react, auth, payment-element; fetch is mocked).
+- Live suites (opt-in, skipped unless the env vars are set):
+  - `packages/node/tests/live/api.live.test.ts` — reads need `COHOST_LIVE_URL` (e.g.
+    `https://api.cohost.vip/v1`) and `COHOST_LIVE_TOKEN`; `COHOST_LIVE_WRITE=1` adds create/delete
+    lifecycles.
+  - `packages/react/tests/live/checkout.live.test.tsx` — needs all three (`COHOST_LIVE_WRITE=1`
+    included); it always writes.
+  - Run from the package dir: `COHOST_LIVE_URL=... COHOST_LIVE_TOKEN=... COHOST_LIVE_WRITE=1 npx vitest run tests/live`.
+  - Writes create and delete records in the token's company. Use a test company. A failed cleanup
+    fails the suite.
+- Publish order is always **types → auth → node → payment-element → react** (published
+  dependencies first: node needs types; react needs node, auth and payment-element).
 
 ### Automated Publishing
 

@@ -1,22 +1,23 @@
 {
   "name": "@cohostvip/cohost-react",
-  "version": "0.3.26",
+  "version": "1.0.12",
   "description": "React bindings for the Cohost API",
+  "type": "module",
   "main": "dist/index.js",
   "module": "dist/index.js",
   "types": "dist/index.d.ts",
   "exports": {
     ".": {
-      "require": "./dist/index.js",
+      "types": "./dist/index.d.ts",
       "import": "./dist/index.js",
-      "types": "./dist/index.d.ts"
+      "default": "./dist/index.js"
     }
   },
   "files": [
     "dist"
   ],
   "scripts": {
-    "build": "tsc --project tsconfig.json",
+    "build": "rm -rf dist && tsc --project tsconfig.json && node scripts/fix-esm-extensions.mjs",
     "dev": "tsc --watch --project tsconfig.json",
     "clean": "rm -rf dist",
     "test": "vitest",
