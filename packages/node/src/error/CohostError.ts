@@ -11,11 +11,21 @@ export interface CohostErrorProps {
      * @default undefined
      */
     statusCode?: number;
+
+    /** Server-provided error details (`error.details` in the API error body), when present. */
+    details?: unknown;
+
+    /** The parsed error response body, when the API returned one. */
+    body?: unknown;
 };
 
 export class CohostError extends Error {
     errorCode: string | undefined;
     statusCode: number | undefined;
+    /** Server-provided error details, e.g. `{ eventId }` for `NOT_A_SERIES`. */
+    details: unknown;
+    /** The parsed error response body, when the API returned one. */
+    body: unknown;
 
     /**
      * Custom error class for Cohost SDK errors.
@@ -32,6 +42,8 @@ export class CohostError extends Error {
         this.errorCode = props?.errorCode;
         // Set the status code if provided
         this.statusCode = props?.statusCode;
+        this.details = props?.details;
+        this.body = props?.body;
     }
 
     static fromError(err: Error, props?: CohostErrorProps): CohostError {

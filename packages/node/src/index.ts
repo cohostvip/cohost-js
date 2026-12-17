@@ -15,14 +15,25 @@ export function createCohostClient(options: CohostClientOptions): CohostClient {
 
 
 export { CohostClient }
-export { type Coupon } from './api/coupons';
-export { OrganizersAPI, type Organizer, type OrganizerInput, type OrganizerLink } from './api/organizers';
-export { UsersAPI } from './api/users';
-export {
-    type AuthNetIframeResponse,
-    type InlineTransactionInput,
-    type PlaceOrderInput,
-    type PlaceOrderResult,
-} from './api/sessions';
+export * from './api/events';
+export * from './api/eventInstances';
+export * from './api/eventTables';
+export * from './api/eventPurchaseGroups';
+export * from './api/eventCostComponents';
+export * from './api/eventChannels';
+export * from './api/orders';
+export * from './api/sessions';
+export * from './api/transactions';
+export * from './api/coupons';
+export * from './api/organizers';
+export * from './api/users';
+export * from './api/webhooks';
+export * from './api/search';
+export * from './api/media';
+export * from './api/pricing';
+export * from './api/costComponents';
+export * from './api/reports';
+export { CohostError } from './error/CohostError';
+export type { RequestFn } from './http/request';
 
 export * from '@cohostvip/cohost-types';
