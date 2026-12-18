@@ -22,7 +22,7 @@ Two entry points:
 - **`mountCheckout`** — the **whole hosted cart** in one iframe. **Not usable yet as of 1.0.12**; see
   [below](#embed-the-whole-cart--mountcheckout-not-usable-yet).
 
-Version **1.0.12** (same version as every `@cohostvip/*` package). Since 0.3.26 the package also
+Version **1.0.13** (same version as every `@cohostvip/*` package). Since 0.3.26 the package also
 builds without `@types/node` installed. See the [changelog](../../CHANGELOG.md).
 
 ## Install

@@ -3,6 +3,14 @@
 All `@cohostvip/*` packages in this repo except `ticketing-ui` (0.3.23, versioned separately) are
 released together with one version number.
 
+## 1.0.13 — 2026-12-18
+
+Release pipeline only — no API or runtime changes from 1.0.12.
+
+- Packages are now published from GitHub Actions through npm Trusted Publishing (OIDC) instead of
+  an npm token, and carry npm provenance attestations linking each tarball to the commit and
+  workflow run that built it.
+
 ## 1.0.12 — 2026-12-17
 
 Previous npm release: 0.3.26 (2026-06-19). Packages: `@cohostvip/cohost-types`,

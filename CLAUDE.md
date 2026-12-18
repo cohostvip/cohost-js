@@ -35,14 +35,21 @@ To prevent version drift and simplify debugging, **all packages are published to
 3. **Inter-package dependencies** use `workspace:^`; `pnpm publish` rewrites them to `^X.Y.Z`
    automatically. Don't hand-edit them.
 
-4. **Build and publish (in order — `payment-element` before `react`, which depends on it):**
+4. **Publish through CI (the normal path).** Merge the version bump to `main`, then create a GitHub
+   release tagged `vX.Y.Z` on that commit. `.github/workflows/publish.yml` builds, runs the tests and
+   publishes types → auth → node → payment-element → react via **npm Trusted Publishing (OIDC)** —
+   no npm token, and every tarball gets a provenance attestation. Versions already on npm are
+   skipped, so re-running a failed run is safe. Each package lists `cohostvip/cohost-js` /
+   `publish.yml` (no environment) as its trusted publisher on npmjs.com; a new package needs that
+   added before its first CI publish.
+
+5. **Manual fallback (only if CI is unavailable)** — needs an npm token with publish rights, and
+   publishes without provenance:
    ```bash
    pnpm -r build
-   cd packages/types && pnpm publish --access public --no-git-checks && cd ../..
-   cd packages/auth && pnpm publish --access public --no-git-checks && cd ../..
-   cd packages/node && pnpm publish --access public --no-git-checks && cd ../..
-   cd packages/payment-element && pnpm publish --access public --no-git-checks && cd ../..
-   cd packages/react && pnpm publish --access public --no-git-checks && cd ../..
+   for d in types auth node payment-element react; do
+     (cd packages/$d && pnpm publish --access public --no-git-checks) || break
+   done
    ```
 
 ### Testing
@@ -63,7 +70,9 @@ To prevent version drift and simplify debugging, **all packages are published to
 
 ### Automated Publishing
 
-The GitHub workflow (`.github/workflows/publish.yml`) publishes all packages in the correct order when a release is created.
+Creating a GitHub release runs `.github/workflows/publish.yml`, which publishes all packages in
+order with npm Trusted Publishing (see step 4 above). The repo has no `NPM_TOKEN` secret and needs
+none.
 
 ## Type Generation
 

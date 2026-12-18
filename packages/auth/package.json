@@ -1,6 +1,6 @@
 {
   "name": "@cohostvip/cohost-auth",
-  "version": "1.0.12",
+  "version": "1.0.13",
   "description": "Cohost Auth Client - Authentication state management and API client",
   "main": "dist/index.js",
   "module": "dist/index.mjs",
