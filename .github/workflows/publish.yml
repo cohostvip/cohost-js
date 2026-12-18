@@ -1,5 +1,9 @@
 name: Publish to npm
 
+# Publishes via npm Trusted Publishing (OIDC) — no NPM_TOKEN secret.
+# Each package must list cohostvip/cohost-js + publish.yml as a trusted
+# publisher on npmjs.com. Trusted publishing needs npm >= 11.5.1 (Node 24).
+
 on:
   release:
     types: [published]
@@ -20,42 +24,36 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '24'
           registry-url: 'https://registry.npmjs.org'
           cache: 'pnpm'
 
+      - name: Ensure npm supports trusted publishing
+        run: npm install -g npm@^11.5.1 && npm --version
+
       - name: Install dependencies
-        run: pnpm install
+        run: pnpm install --frozen-lockfile
 
       - name: Build all packages
         run: pnpm -r build
 
-      - name: Publish @cohostvip/cohost-types
-        working-directory: packages/types
-        run: pnpm publish --provenance --access public --no-git-checks
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      - name: Test
+        run: pnpm -r test
 
-      - name: Publish @cohostvip/cohost-auth
-        working-directory: packages/auth
-        run: pnpm publish --provenance --access public --no-git-checks
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-
-      - name: Publish @cohostvip/cohost-node
-        working-directory: packages/node
-        run: pnpm publish --provenance --access public --no-git-checks
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-
-      - name: Publish @cohostvip/payment-element
-        working-directory: packages/payment-element
-        run: pnpm publish --provenance --access public --no-git-checks
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-
-      - name: Publish @cohostvip/cohost-react
-        working-directory: packages/react
-        run: pnpm publish --provenance --access public --no-git-checks
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      # pnpm pack rewrites workspace:^ deps to real versions; npm publish
+      # then authenticates with the GitHub OIDC token. Order matters:
+      # dependents publish after their dependencies.
+      - name: Publish packages
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/pack"
+          for dir in types auth node payment-element react; do
+            name=$(node -p "require('./packages/$dir/package.json').name")
+            version=$(node -p "require('./packages/$dir/package.json').version")
+            if npm view "$name@$version" version >/dev/null 2>&1; then
+              echo "$name@$version already published, skipping"
+              continue
+            fi
+            tarball=$(cd "packages/$dir" && pnpm pack --pack-destination "$RUNNER_TEMP/pack" | tail -n 1)
+            npm publish "$tarball" --provenance --access public
+          done
