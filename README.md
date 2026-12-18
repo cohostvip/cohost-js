@@ -6,12 +6,12 @@ Official JavaScript/TypeScript SDK for the Cohost platform.
 
 | Package | Version | Description |
 |---------|---------|-------------|
-| [@cohostvip/cohost-types](./packages/types) | 1.0.12 | TypeScript type definitions generated from the API schemas |
-| [@cohostvip/cohost-auth](./packages/auth) | 1.0.12 | Authentication client (OTP and token sign-in, auth state) |
-| [@cohostvip/cohost-node](./packages/node) | 1.0.12 | API client for Node.js 18+ and browsers |
-| [@cohostvip/payment-element](./packages/payment-element) | 1.0.12 | Framework-agnostic embedder for the Cohost-hosted payment field (powers the React `<CohostPaymentFrame>`) |
-| [@cohostvip/cohost-react](./packages/react) | 1.0.12 | React providers, hooks and `<CohostPaymentFrame>` |
-| [@cohostvip/ticketing-ui](./packages/ticketing-ui) | 0.3.23 | Ticketing UI components. Versioned separately; not part of the 1.0.12 release. |
+| [@cohostvip/cohost-types](./packages/types) | 1.0.13 | TypeScript type definitions generated from the API schemas |
+| [@cohostvip/cohost-auth](./packages/auth) | 1.0.13 | Authentication client (OTP and token sign-in, auth state) |
+| [@cohostvip/cohost-node](./packages/node) | 1.0.13 | API client for Node.js 18+ and browsers |
+| [@cohostvip/payment-element](./packages/payment-element) | 1.0.13 | Framework-agnostic embedder for the Cohost-hosted payment field (powers the React `<CohostPaymentFrame>`) |
+| [@cohostvip/cohost-react](./packages/react) | 1.0.13 | React providers, hooks and `<CohostPaymentFrame>` |
+| [@cohostvip/ticketing-ui](./packages/ticketing-ui) | 0.3.23 | Ticketing UI components. Versioned separately; not part of the shared release. |
 
 types, auth, node, payment-element and react are released together with the same version. Install
 matching versions.

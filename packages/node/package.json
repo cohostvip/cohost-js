@@ -1,6 +1,6 @@
 {
   "name": "@cohostvip/cohost-node",
-  "version": "1.0.12",
+  "version": "1.0.13",
   "description": "Cohost API wrapper",
   "main": "dist/index.js",
   "module": "dist/index.mjs",

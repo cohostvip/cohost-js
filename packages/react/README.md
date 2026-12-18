@@ -5,7 +5,7 @@ React bindings for the [Cohost API](https://cohost.vip), built on
 [`@cohostvip/payment-element`](https://www.npmjs.com/package/@cohostvip/payment-element) and
 [`@cohostvip/cohost-auth`](https://www.npmjs.com/package/@cohostvip/cohost-auth).
 
-Current version: **1.0.12** (all `@cohostvip/*` packages share one version; install matching
+Current version: **1.0.13** (all `@cohostvip/*` packages share one version; install matching
 versions). See the [changelog](../../CHANGELOG.md).
 
 ---
