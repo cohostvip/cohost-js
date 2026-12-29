@@ -3,6 +3,31 @@
 All `@cohostvip/*` packages in this repo except `ticketing-ui` (0.3.23, versioned separately) are
 released together with one version number.
 
+## 1.1.0 — 2026-12-29
+
+### Added
+
+**cohost-node**
+
+- `client.forms`: forms, drafts, publishing, `send`, `ask`, `requirements` and exemptions, with `attachments`, `links` and
+  `submissions` (including `submissions.downloadFile`, which returns a `Blob`).
+- `createFormRespondent({ token })` to answer forms from your own page, with `isOpenForm` and `formIssues`.
+- `client.request` sends a `Blob`, `ArrayBuffer` or typed array as the raw body, and returns a `Blob` with
+  `responseType: 'blob'`.
+- `orders.list` filters `totalMin` and `totalMax`, both inclusive: a number such as `1000` for 1,000.00, or a currency and
+  cents such as `'USD,100000'`.
+- `events.list` filters `startFrom`, `startTo` and `formId`.
+
+**cohost-react**
+
+- `<CohostForm>`: a Cohost form embedded on your page, certified by Cohost.
+- `useCohostForms()`: load, upload and submit for a page you design yourself.
+
+### Fixed
+
+- **cohost-node, cohost-react**: loading in a browser page whose bundler does not define `process` (Vite, esbuild, plain
+  scripts) failed with `process is not defined`.
+
 ## 1.0.13 — 2026-12-18
 
 Release pipeline only — no API or runtime changes from 1.0.12.
