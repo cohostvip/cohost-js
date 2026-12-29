@@ -5,7 +5,7 @@ React bindings for the [Cohost API](https://cohost.vip), built on
 [`@cohostvip/payment-element`](https://www.npmjs.com/package/@cohostvip/payment-element) and
 [`@cohostvip/cohost-auth`](https://www.npmjs.com/package/@cohostvip/cohost-auth).
 
-Current version: **1.0.13** (all `@cohostvip/*` packages share one version; install matching
+Current version: **1.1.0** (all `@cohostvip/*` packages share one version; install matching
 versions). See the [changelog](../../CHANGELOG.md).
 
 ---
@@ -48,6 +48,8 @@ native ESM loader (SSR, vitest, jest in ESM mode) as well as in bundlers. `requi
 | `CohostStartCheckoutContext` | context | The raw context behind `useCohostStartCheckout`. |
 | `CohostCheckoutProvider`, `CohostCheckoutContext`, `useCohostCheckout()` | provider + hook | Drive a cart session: items, coupons, customer, payment, order. |
 | `CohostPaymentFrame` (+ `CohostPaymentFrameProps`, `CohostPaymentFrameHandle`, `CohostPaymentFrameTheme`) | component | The Cohost-hosted card field in an iframe. |
+| `CohostForm` (+ `CohostFormProps`, `CohostFormSubmitted`) | component | A Cohost form on your page, certified by Cohost. |
+| `useCohostForms()` (+ `UseCohostFormsOptions`, `UseCohostFormsResult`) | hook | Load and answer forms on a page you design. |
 | `PaymentElementProvider`, `usePaymentElement()` | provider + hook | Tokenize card fields you render yourself. |
 | `PAY_MESSAGE_TYPE`, `isPayUpMessage`, `isPayDownMessage` and the `PaymentProvider`, `PaymentFieldState`, `PaymentUpMessage`, `PaymentDownMessage` types | protocol | The `cohost-pay` postMessage protocol (re-exported from `@cohostvip/payment-element`). |
 | `CreditCardInformation` | type | Input of `tokenizeCard`. |
@@ -269,10 +271,68 @@ arguments. More detail: [`docs/authnet-iframe-checkout.md`](../../docs/authnet-i
 
 ---
 
+## Forms
+
+New in 1.1.0. Neither needs a `CohostProvider`. The token belongs to the person who answers: create a personal link on
+your server with `client.forms.send(...)` or `client.forms.links.create(...)` and pass only its `token` to the page.
+Never pass your API token.
+
+### `<CohostForm>`
+
+Embeds Cohost's own form page. Files, signatures and signing videos go straight to Cohost, and what is completed here
+gets a certificate. Your page never sees the answers.
+
+```tsx
+import { CohostForm } from '@cohostvip/cohost-react';
+
+<CohostForm token={linkToken} onSubmitted={({ status }) => setDone(status === 'complete')} />
+```
+
+| Prop | Notes |
+|---|---|
+| `token` | The `cfl_...` token. Nothing is shown until there is one. |
+| `onSubmitted({ formId, submissionId, status })` | One form was sent. `status` is `in_review` when the form waits for review. Confirm on your server before you act on it. |
+| `locale` | Such as `es`. |
+| `title` | For screen readers. Default `Form`. |
+| `className`, `style` | Applied to the iframe. Its height follows the form. |
+| `baseUrl` | Only for development. Default `https://cohost.vip`. |
+
+The page's Content Security Policy must allow `https://cohost.vip` in `frame-src`.
+
+### `useCohostForms`
+
+Everything for a page you design yourself. Cohost accepts these answers but does not certify them.
+
+```tsx
+import { formIssues, isOpenForm } from '@cohostvip/cohost-node';
+import { useCohostForms } from '@cohostvip/cohost-react';
+
+function Waiver({ token }: { token: string }) {
+  const { status, forms, upload, submit } = useCohostForms({ token });
+  const [issues, setIssues] = useState<{ path: string; message: string }[]>([]);
+  const form = forms.find(isOpenForm);
+
+  if (status === 'loading') return <p>Loading</p>;
+  if (status === 'error') return <p>This link no longer works.</p>;
+  if (!form) return <p>All done.</p>;
+
+  const send = async (fullName: string, signature: Blob) => {
+    const { fileId } = await upload(form, 'signature', signature);
+    await submit(form, { fullName, signature: fileId }).catch((error) => setIssues(formIssues(error)));
+  };
+  return <YourFields form={form} issues={issues} onSend={send} />;
+}
+```
+
+`form.form` is the JSON Schema of the questions and `form.ui` their JSON Forms layout. Trying the same answers again after
+a lost connection does not send them twice.
+
+---
+
 ## Testing
 
 ```bash
-pnpm --filter @cohostvip/cohost-react exec vitest run      # unit tests (23)
+pnpm --filter @cohostvip/cohost-react exec vitest run      # unit tests (33)
 ```
 
 `tests/live/checkout.live.test.tsx` renders the real providers against a running API. It runs only

@@ -17,6 +17,8 @@ export {
   type PaymentUpMessage,
   type PaymentDownMessage,
 } from './payment/protocol';
+export { CohostForm, type CohostFormProps, type CohostFormSubmitted } from './forms/CohostForm';
+export { useCohostForms, type UseCohostFormsOptions, type UseCohostFormsResult } from './forms/useCohostForms';
 export { CohostStartCheckoutProvider } from './provider/CohostStartCheckoutProvider';
 export { CohostStartCheckoutContext } from './context/CohostStartCheckoutContext';
 export { useCohostStartCheckout } from './hooks/useCohostStartCheckout';

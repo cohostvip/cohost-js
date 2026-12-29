@@ -33,6 +33,8 @@ export * from './api/media';
 export * from './api/pricing';
 export * from './api/costComponents';
 export * from './api/reports';
+export * from './api/forms';
+export * from './api/formRespondent';
 export { CohostError } from './error/CohostError';
 export type { RequestFn } from './http/request';
 
