@@ -40,6 +40,13 @@ export interface OrderListFilters {
   createdFrom?: string;
   /** Only orders created before this instant (ISO 8601, exclusive). */
   createdTo?: string;
+  /**
+   * Only orders with a total of at least this. Inclusive. A number is in major units: `1000` is 1,000.00 in any
+   * currency. `'USD,100000'` is the currency and its cents, and leaves out other currencies.
+   */
+  totalMin?: number | string;
+  /** Only orders with a total of at most this. Inclusive. Same formats as `totalMin`. */
+  totalMax?: number | string;
   /** Sort field. */
   orderBy?: 'created' | 'total' | 'orderNumber';
   /** Sort direction. */

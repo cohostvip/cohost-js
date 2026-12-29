@@ -11,7 +11,8 @@ import { MediaAPI } from './api/media';
 import { PricingAPI } from './api/pricing';
 import { CostComponentsAPI } from './api/costComponents';
 import { ReportsAPI } from './api/reports';
-import { apiBaseUrl } from './apiVersion';
+import { FormsAPI } from './api/forms';
+import { apiBaseUrl, envToken } from './apiVersion';
 import { request, RequestFn } from './http/request';
 import { CohostClientSettings } from './settings';
 import { PaginatedResults } from './types/pagination';
@@ -44,13 +45,14 @@ export class CohostClient {
   public readonly pricing: PricingAPI;
   public readonly costComponents: CostComponentsAPI;
   public readonly reports: ReportsAPI;
+  public readonly forms: FormsAPI;
   public readonly apiUrl: string;
 
   private readonly baseOptions: CohostClientOptions;
   private readonly requestFn: RequestFn;
 
   constructor(options: CohostClientOptions = {}, customRequestFn?: RequestFn) {
-    const token = options.token || process.env.COHOST_API_TOKEN || process.env.NEXT_PUBLIC_COHOST_API_TOKEN || null;
+    const token = options.token || envToken() || null;
     const settings = options.settings || {};
 
     this.baseOptions = { ...options, token: token ?? undefined };
@@ -77,6 +79,7 @@ export class CohostClient {
     this.pricing = new PricingAPI(sharedRequest, settings);
     this.costComponents = new CostComponentsAPI(sharedRequest, settings);
     this.reports = new ReportsAPI(sharedRequest, settings);
+    this.forms = new FormsAPI(sharedRequest, settings);
   }
 
   /**
@@ -95,6 +98,8 @@ export class CohostClient {
       data?: any;
       query?: Record<string, string | number | boolean | string[] | undefined>;
       headers?: Record<string, string>;
+      /** `'blob'` returns the body as a `Blob`, for files. */
+      responseType?: 'json' | 'blob';
     }
   ): Promise<T> {
     return this.requestFn<T>(path, options);

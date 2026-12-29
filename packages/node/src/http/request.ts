@@ -29,7 +29,13 @@ type RequestOptions = {
   query?: Record<string, string | number | boolean | string[] | undefined>;
   headers?: Record<string, string>;
   pagination?: Pagination;
+  /** `'blob'` returns a successful body as a `Blob` instead of parsing it. Errors are always parsed. */
+  responseType?: 'json' | 'blob';
 };
+
+/** A body that is sent as its own bytes instead of as JSON. */
+const isBinary = (data: unknown): data is Blob | ArrayBuffer | ArrayBufferView =>
+  (typeof Blob !== "undefined" && data instanceof Blob) || data instanceof ArrayBuffer || ArrayBuffer.isView(data);
 
 export const paginatedOptions = (req?: PaginatedRequest<any>, options?: Partial<RequestOptions>): RequestOptions => {
   if (!req) {
@@ -81,7 +87,7 @@ const request = ({ token, baseUrl = apiBaseUrl, debug = false }: RequestProps): 
     path: string,
     options: RequestOptions = {}
   ): Promise<T> {
-    const { method = "GET", data, query, pagination, headers = {} } = options;
+    const { method = "GET", data, query, pagination, headers = {}, responseType = "json" } = options;
 
     const _query = {
       ...query,
@@ -111,7 +117,13 @@ const request = ({ token, baseUrl = apiBaseUrl, debug = false }: RequestProps): 
       }
     }
 
-    const body = data && method !== "GET" ? (isFormData ? data : JSON.stringify(data)) : undefined;
+    // A file sent as the body itself: its own bytes, under its own type unless the caller named one.
+    const isBinaryBody = isBinary(data);
+    if (isBinaryBody && !Object.keys(headers).some((key) => key.toLowerCase() === "content-type")) {
+      reqHeaders["Content-Type"] = (data as Blob).type || "application/octet-stream";
+    }
+
+    const body = data && method !== "GET" ? (isFormData || isBinaryBody ? (data as BodyInit) : JSON.stringify(data)) : undefined;
 
     if (debug) {
       console.log(`[Cohost SDK] Request: ${method} ${url}`);
@@ -135,6 +147,10 @@ const request = ({ token, baseUrl = apiBaseUrl, debug = false }: RequestProps): 
       headers: reqHeaders,
       body,
     });
+
+    if (res.ok && responseType === "blob") {
+      return (await res.blob()) as T;
+    }
 
     const isJson = res.headers.get("content-type")?.includes("application/json");
     const responseBody = isJson ? await res.json() : await res.text();

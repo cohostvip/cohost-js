@@ -1,6 +1,6 @@
 {
   "name": "cohost-js",
-  "version": "1.0.13",
+  "version": "1.1.0",
   "private": true,
   "description": "Cohost JavaScript/TypeScript SDK monorepo",
   "repository": {

@@ -16,6 +16,8 @@ export interface EventListQuery {
   activeAt?: string;
   /** Comma-separated expansions. */
   expand?: string;
+  /** Only events with this form attached, to the event or one of its ticket types. Needs permission to read forms. */
+  formId?: string;
   /** `friendly` swaps amounts/timestamps for display-ready fields. */
   format?: 'friendly' | (string & {});
   managedBy?: 'own' | 'partners' | 'all';
@@ -29,9 +31,14 @@ export interface EventListQuery {
   near?: string;
   order?: 'asc' | 'desc';
   orderBy?: 'start' | 'end' | 'name' | 'distance';
+  /** Only this organizer's events. Without it, every event of the company the token may read. */
   organizerId?: string;
   /** Only events with an active listing on this sales channel (edit mode). */
   salesChannelId?: string;
+  /** Only events that start on or after this ISO date or time. */
+  startFrom?: string;
+  /** Only events that start before this ISO date or time. */
+  startTo?: string;
   /** Comma-separated statuses, e.g. `live,started`. */
   status?: string;
   tags?: string | string[];

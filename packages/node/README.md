@@ -34,6 +34,7 @@ Current version: **1.0.12**. See the [changelog](../../CHANGELOG.md) and
     [Webhooks](#webhooks--clientwebhooks), [Search](#search--clientsearch),
     [Media](#media--clientmedia), [Pricing](#pricing--clientpricing),
     [Cost components](#cost-components--clientcostcomponents), [Reports](#reports--clientreports)
+  - [Forms](#forms--clientforms), and [answering them](#answer-forms-from-your-own-page)
   - [Generic requests](#generic-requests)
 - [Error handling](#error-handling)
 - [Known server issues](#known-server-issues)
@@ -534,6 +535,76 @@ Saved report configurations (the API stores them; there is no "run report" endpo
 | `create(input)` | `POST /reports` | `{ name, type, filters, description? }`. |
 | `update(id, input)` | `PATCH /reports/:id` | `type` is immutable. |
 | `delete(id)` | `DELETE /reports/:id` | Returns `{ id }`. |
+
+### Forms — `client.forms`
+
+Waivers, verification and questionnaires: write them, ask for them, and read what came back. New in 1.1.0.
+
+| Method | Route | Notes |
+|---|---|---|
+| `list(filters?)` | `GET /forms` | `{ q?, archived?, cursor? }`. Returns `{ forms, nextCursor }`. |
+| `get(id)` | `GET /forms/:id` | The published content, or the draft when it was never published. |
+| `create(input)` | `POST /forms` | A draft. `form` is a JSON Schema, `ui` a JSON Forms layout. `issues` lists what stops it from being published. |
+| `update(id, input)` | `PATCH /forms/:id` | `name`, `archived`, `allowMultipleSubmissions`. |
+| `getDraft(id)` / `saveDraft(id, content)` | `GET` / `PUT /forms/:id/draft` | |
+| `publish(id, { requireResubmission? })` | `POST /forms/:id/publish` | The next version. |
+| `getVersion(id, version)` | `GET /forms/:id/versions/:version` | |
+| `send(id, { target, expiresAt? })` | `POST /forms/:id/send` | Asks one order, attendee or person and returns their personal `link`. Cohost emails nobody. |
+| `ask(id, targets)` | `POST /forms/:id/ask` | Asks up to 100. Returns `{ asked, failed }`; one bad target does not stop the others. |
+| `requirements(filters)` | `GET /forms/requirements` | Who owes what. Needs `target` or `formId`. |
+| `exempt(id, { subject, reason })` / `removeExemption(id, exemptionId)` | `PUT` / `DELETE /forms/:id/exemptions` | |
+| `attachments.create(formId, input)` | `POST /forms/:id/attachments` | Where the form is asked, and what waits for it (`holdCheckIn`, `holdTickets`, `review`). |
+| `attachments.list({ formId })` or `({ target, under? })` | `GET /forms/attachments` | |
+| `attachments.update(id, input)` / `attachments.delete(id)` | `PATCH` / `DELETE /forms/attachments/:id` | |
+| `links.create({ subject, formId?, expiresAt? })` | `POST /forms/links` | `url` and `token` are returned only now. |
+| `links.list(subject)` / `links.revoke(id)` | `GET /forms/links`, `DELETE /forms/links/:id` | |
+| `submissions.list(filters?)` / `submissions.get(id)` | `GET /forms/submissions[/:id]` | `get` adds the answers, signing record, certificate and files. |
+| `submissions.review(id, { decision, note? })` | `POST /forms/submissions/:id/review` | `accept` or `request_changes` (needs a `note`). |
+| `submissions.downloadFile(id, fileId)` | `GET /forms/submissions/:id/files/:fileId` | Returns a `Blob`. |
+| `submissions.deleteFiles(id, reason)` | `DELETE /forms/submissions/:id/files` | |
+
+```ts
+// Every attendee signs the waiver before check-in.
+await client.forms.attachments.create(formId, { target: 'evt_123', ask: 'attendee', holdCheckIn: true });
+
+// Who has not signed yet?
+let cursor: string | undefined;
+do {
+  const page = await client.forms.requirements({ target: 'evt_123', status: 'missing', cursor });
+  for (const { subject } of page.requirements) {
+    const link = await client.forms.links.create({ subject, formId });
+    await sendReminder(subject, link.url); // your own email or text message
+  }
+  cursor = page.nextCursor ?? undefined;
+} while (cursor);
+```
+
+#### Answer forms from your own page
+
+`createFormRespondent({ token })` acts for the person who answers. The token is theirs: the `cfl_...` token of a
+personal link, their own sign-in, or their checkout token. API tokens are refused, so keep yours on the server.
+
+| Method | Route | Notes |
+|---|---|---|
+| `list(subject?)` | `GET /forms/respond` | Only a form that can be answered now has its questions: test with `isOpenForm(form)`. |
+| `uploadFile({ formId, subject, field, kind? }, file)` | `POST /forms/respond/files` | The `fileId` is the answer to that field. |
+| `submit({ requestId, formId, version, subject, answers, ... })` | `POST /forms/respond/submissions` | The same `requestId` returns the first result again. |
+
+```ts
+import { createFormRespondent, formIssues, isOpenForm } from '@cohostvip/cohost-node';
+
+const respondent = createFormRespondent({ token: link.token });
+const [form] = (await respondent.list()).filter(isOpenForm);
+
+try {
+  await respondent.submit({ requestId, formId: form.formId, version: form.version, subject: form.subject, answers });
+} catch (error) {
+  showIssues(formIssues(error)); // [{ path: '/fullName', message: '...' }]
+}
+```
+
+Cohost does not certify answers sent from your own page. When you need the certificate as evidence, open the
+link's `url` or embed it with [`<CohostForm>`](../react/README.md#forms).
 
 ### Generic requests
 
